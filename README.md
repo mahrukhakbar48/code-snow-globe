@@ -2,7 +2,7 @@
 
 An animated glass snow globe drawn entirely out of code characters. Every letter on screen comes from the program's own source, so the picture is painted with the code that paints it.
 
-**Live:** https://OWNER.github.io/REPO/
+**Live:** https://mahrukhakbar48.github.io/code-snow-globe/
 
 ![Snow globe made of code](docs/preview.png)
 
