@@ -22,7 +22,6 @@
   const R_CUT = Math.sqrt(1 - Y_CUT * Y_CUT);
   const Y_BASE = Y_CUT + 0.07;            // top of the snow mound
   const T_REVEAL = 4.3, REVEAL_LEN = 2.2; // intro timing (seconds)
-  const PLAQUE = '<snow_globe/>';
   const FLAKE_CHARS = '*+01.';
 
   // ------------------------------------------------------------ helpers
@@ -53,9 +52,9 @@
   let W, H, DPR, cw, chH, fontPx, cols, rows;
   let gx, gy, R;                                    // globe centre + radius in css px
   let sceneC, sctx, fxC, fxctx, fxImg, underC, uctx, underImg, bloomFull, bfctx, bloomImg, bloomC, bctx;
-  let maskC, mctx, textC, tctx;
+  let maskC, mctx, textC, tctx, staticC, stctx;
   let codeText = 'def snow(globe): return [flake for flake in globe.sky if flake.falls()] ';
-  let theta = 0, thetaTarget = 0, omega = 0, lastMouse = -1e9;
+  let theta = 0, thetaTarget = 0, omega = 0, lastMouse = -1e9, lastTouchX = null;
   let t0 = performance.now() / 1000, lastT = t0;
   let targets = [], introFlakes = [], outside = [], inner = null, overlays = [];
   let shaken = false;
@@ -108,6 +107,8 @@
     [bloomC, bctx] = mk(Math.ceil(cols / 3), Math.ceil(rows / 3));
     [maskC, mctx] = mk(canvas.width, canvas.height);
     [textC, tctx] = mk(canvas.width, canvas.height);
+    [staticC, stctx] = mk(cols, rows);
+    drawStatic(stctx);
     buildMask();
     buildIntro();
     buildOutsideSnow();
@@ -336,21 +337,30 @@
     c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  // ------------------------------------------------------------ the whole globe
-  function drawGlobe(c, t) {
-    const flick = 0.86 + 0.14 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1);
-
-    // inside the glass: a magnified, darker look at the village behind
+  // ------------------------------------------------------------ static layer
+  // background + the darkened view through the glass never move, so draw them once
+  function drawStatic(c) {
+    c.setTransform(1 / cw, 0, 0, 1 / chH, 0, 0);
+    drawBackground(c, 0);
     c.save();
     c.beginPath(); c.arc(gx, gy, R, 0, TAU); c.clip();
     c.translate(gx, gy); c.scale(1.28, 1.28); c.translate(-gx, -gy + H * 0.015);
-    drawBackground(c, theta * R * 0.35);
+    drawBackground(c, 0);
     c.restore();
     c.save();
     c.beginPath(); c.arc(gx, gy, R, 0, TAU); c.clip();
     const tint = c.createRadialGradient(gx, gy, R * 0.2, gx, gy, R);
     tint.addColorStop(0, 'rgba(2,10,30,0.45)'); tint.addColorStop(1, 'rgba(2,8,26,0.75)');
     c.fillStyle = tint; c.fillRect(gx - R, gy - R, R * 2, R * 2);
+    c.restore();
+  }
+
+  // ------------------------------------------------------------ the whole globe
+  function drawGlobe(c, t) {
+    const flick = 0.86 + 0.14 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1);
+
+    c.save();
+    c.beginPath(); c.arc(gx, gy, R, 0, TAU); c.clip();
 
     // snow mound
     const [mx, my] = cutCentre();
@@ -426,22 +436,24 @@
     c.lineTo(sx + rxB, by); c.ellipse(sx, by, rxB, ryB, 0, 0, Math.PI, false); c.closePath(); c.fill();
     c.strokeStyle = 'rgba(150,185,255,0.75)'; c.lineWidth = R * 0.02;
     c.beginPath(); c.ellipse(sx, ty, rxT, ryT, 0, Math.PI, 0, true); c.stroke();
-    // gold plaque turns with the globe
-    const p = plaqueGeom();
-    if (p) {
-      c.fillStyle = '#d9a640';
-      c.fillRect(p.x - p.w / 2, p.y - p.h / 2, p.w, p.h);
-      c.beginPath(); c.moveTo(p.x - p.w * 0.25, p.y - p.h / 2); c.lineTo(p.x, p.y - p.h * 1.05);
-      c.lineTo(p.x + p.w * 0.25, p.y - p.h / 2); c.fill();
-    }
+    // gold studs around the stand turn with the globe
+    for (const s of standStuds()) glowDot(c, s.x, s.y, R * 0.045 * (0.5 + 0.5 * s.k), '255,200,90', 0.75 * s.k);
   }
 
-  function plaqueGeom() {
+  // points on two rings around the stand; k = how much each faces the viewer
+  function standStuds() {
     const { sx, ty, rxT, ryT, by, rxB, ryB } = standGeom();
-    const a = theta;
-    if (Math.cos(a) < 0.2) return null;
-    const ym = (ty + by) / 2 + R * 0.03, rxM = (rxT + rxB) / 2, ryM = (ryT + ryB) / 2;
-    return { x: sx + Math.sin(a) * rxM, y: ym + ryM * Math.cos(a), w: R * 0.5 * Math.cos(a), h: R * 0.11, k: Math.cos(a) };
+    const out = [];
+    for (const [f, n, off] of [[0.3, 12, 0], [0.72, 16, 0.5]]) {
+      const y = lerp(ty, by, f), rx = lerp(rxT, rxB, f), ry = lerp(ryT, ryB, f);
+      for (let i = 0; i < n; i++) {
+        const a = ((i + off) / n) * TAU + theta;
+        const k = Math.cos(a);
+        if (k <= 0.05) continue;
+        out.push({ x: sx + Math.sin(a) * rx, y: y + k * ry, k, ch: f < 0.5 ? '*' : 'o' });
+      }
+    }
+    return out;
   }
 
   // ------------------------------------------------------------ snow
@@ -474,8 +486,8 @@
       let x = s.p[j], y = s.p[j + 1], z = s.p[j + 2];
       let vx = s.v[j], vy = s.v[j + 1], vz = s.v[j + 2];
       // swirl after a shake + water lagging behind when the globe turns
-      vx += (-z * sw + z * omega * 0.9) * dt;
-      vz += (x * sw - x * omega * 0.9) * dt;
+      vx += (-z * sw + z * omega * 0.6) * dt;
+      vz += (x * sw - x * omega * 0.6) * dt;
       vy -= (0.12 + 0.22 * s.size[i]) * dt;
       vx += (Math.random() - 0.5) * 0.9 * dt; vy += (Math.random() - 0.5) * 0.9 * dt; vz += (Math.random() - 0.5) * 0.9 * dt;
       vx *= drag; vy *= drag; vz *= drag;
@@ -516,8 +528,6 @@
     ellPts(sx, by, rxB, ryB, 0, Math.PI);
     const side = Math.floor((by - ty) / (chH * 0.9));
     for (let i = 0; i <= side; i++) { const k = i / side; add(sx - lerp(rxT, rxB, k), lerp(ty, by, k)); add(sx + lerp(rxT, rxB, k), lerp(ty, by, k)); }
-    const p = plaqueGeom();
-    for (let x = -0.5; x <= 0.5; x += step / p.w) { add(p.x + x * p.w, p.y - p.h / 2); add(p.x + x * p.w, p.y + p.h / 2); }
 
     const r = rng(42);
     introFlakes = targets.map(([tx, ty2]) => ({
@@ -535,13 +545,12 @@
     const reveal = smooth(T_REVEAL, T_REVEAL + REVEAL_LEN, t);
     overlays = [];
 
-    // rotation: follow the mouse, or sway gently when idle
+    // rotation: mouse movement spins the globe all the way round; idle = slow spin
     if (t > T_REVEAL) {
-      const idle = T - lastMouse > 4;
-      const target = idle ? Math.sin((t - T_REVEAL) * 0.35) * 0.4 : thetaTarget;
+      if (T - lastMouse > 3) thetaTarget += dt * 0.3;
       const prev = theta;
-      theta += (target - theta) * (1 - Math.pow(0.0025, dt));
-      omega = dt > 0 ? (theta - prev) / dt : 0;
+      theta += (thetaTarget - theta) * (1 - Math.pow(0.004, dt));
+      omega = dt > 0 ? clamp((theta - prev) / dt, -3, 3) : 0;
     }
     if (!shaken && t > T_REVEAL + 0.4) { shaken = true; shake(1); }
     if (t > T_REVEAL) stepInner(dt);
@@ -550,8 +559,9 @@
 
     // 1. scene into the cell canvas
     if (reveal > 0) {
+      sctx.setTransform(1, 0, 0, 1, 0, 0);
+      sctx.drawImage(staticC, 0, 0);
       sctx.setTransform(1 / cw, 0, 0, 1 / chH, 0, 0);
-      drawBackground(sctx, -theta * R * 0.12);
       drawGlobe(sctx, t);
       // 2. contrast curve + reveal wipe + bloom source
       processCells(reveal);
@@ -567,6 +577,7 @@
       treeLights(t).forEach(o => overlays.push(o));
       const [sx, sy] = proj(TREE.x, Y_BASE + TREE_TOP, TREE.z);
       overlays.push({ x: sx, y: sy, ch: '*', col: [1, 0.9, 0.45], a: 1 });
+      for (const s of standStuds()) overlays.push({ x: s.x, y: s.y, ch: s.ch, col: [1, 0.82, 0.4], a: (0.3 + 0.7 * s.k) * reveal });
       pushInnerFlakes(reveal);
     }
     pushOutsideFlakes(t, dt, reveal);
@@ -586,8 +597,6 @@
         const c = Math.floor(o.x / cw), r = Math.floor(o.y / chH);
         tctx.clearRect(c * cw * DPR, r * chH * DPR, cw * DPR + 1, chH * DPR + 1);
       }
-      const p = plaqueGeom();
-      if (p && reveal > 0.5) tctx.clearRect((p.x - p.w / 2 - cw) * DPR, (p.y - p.h * 1.1) * DPR, (p.w + cw * 2) * DPR, p.h * 1.7 * DPR);
       ctx.drawImage(textC, 0, 0);
 
       ctx.globalCompositeOperation = 'lighter';
@@ -595,7 +604,7 @@
       ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     }
 
-    // 4. glyph overlays: snow, lights, plaque lettering
+    // 4. glyph overlays: snow, lights, stand studs
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.font = `bold ${fontPx}px ${FONT}`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -604,15 +613,6 @@
       ctx.globalAlpha = clamp(o.a, 0, 1);
       ctx.fillStyle = rgb(o.col);
       ctx.fillText(o.ch, c * cw + cw / 2, r * chH + chH / 2 + 0.5);
-    }
-    const p = plaqueGeom();
-    if (p && reveal > 0.5) {
-      ctx.globalAlpha = smooth(0.5, 1, reveal);
-      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(p.k, 1);
-      ctx.font = `bold ${Math.round(fontPx * 1.15)}px ${FONT}`;
-      ctx.fillStyle = '#fff1b8'; ctx.shadowColor = 'rgba(255,200,90,0.9)'; ctx.shadowBlur = 8;
-      ctx.fillText(PLAQUE, 0, 1);
-      ctx.restore();
     }
     ctx.globalAlpha = 1;
     requestAnimationFrame(frame);
@@ -704,13 +704,24 @@
   }
 
   // ------------------------------------------------------------ input
-  const onMove = x => { thetaTarget = (x / W - 0.5) * 1.3; lastMouse = performance.now() / 1000; };
-  window.addEventListener('mousemove', e => onMove(e.clientX));
-  window.addEventListener('touchmove', e => { if (e.touches[0]) onMove(e.touches[0].clientX); }, { passive: true });
+  // moving across the whole screen turns the globe about one full revolution
+  const spin = dx => {
+    if (performance.now() / 1000 - t0 < T_REVEAL) return;
+    thetaTarget += (dx / W) * TAU * 1.1;
+    lastMouse = performance.now() / 1000;
+  };
+  window.addEventListener('mousemove', e => spin(e.movementX || 0));
+  window.addEventListener('touchstart', e => { if (e.touches[0]) lastTouchX = e.touches[0].clientX; }, { passive: true });
+  window.addEventListener('touchmove', e => {
+    if (!e.touches[0]) return;
+    const x = e.touches[0].clientX;
+    if (lastTouchX !== null) spin(x - lastTouchX);
+    lastTouchX = x;
+  }, { passive: true });
   window.addEventListener('pointerdown', () => { if (performance.now() / 1000 - t0 > T_REVEAL) shake(0.9); });
   window.addEventListener('keydown', e => {
     if (e.code === 'Space') shake(1);
-    if (e.key === 'r' || e.key === 'R') { t0 = performance.now() / 1000; theta = 0; shaken = false; inner = makeInner(); hint.classList.remove('show'); }
+    if (e.key === 'r' || e.key === 'R') { t0 = performance.now() / 1000; theta = 0; thetaTarget = 0; shaken = false; inner = makeInner(); hint.classList.remove('show'); }
   });
   let resizeTimer = 0;
   window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(layout, 120); });

@@ -9,12 +9,14 @@ An animated glass snow globe drawn entirely out of code characters. Every letter
 ## What it does
 
 - **Intro.** Snowflakes fall in the dark, then fly into place and outline the glass sphere and its stand. The full scene then spreads outward from the globe.
-- **Scene.** It shows a night village with blurred pines, cottages and glowing windows. Inside the globe is a cottage with a smoking chimney, a pine tree with twinkling lights and a snow mound. The stand carries a gold `<snow_globe/>` plaque.
-- **Interaction.** Moving the mouse left or right turns the globe in 3D. The cottage, tree, lights and plaque turn with it. The snow lags behind the turn as water would.
+- **Scene.** It shows a night village with blurred pines, cottages and glowing windows. Inside the globe is a cottage with a smoking chimney, a pine tree with twinkling lights and a snow mound.
+- **Interaction.** Moving the mouse spins the globe a full 360° in 3D, so you can see the cottage from every side. The tree, its lights and the gold studs on the stand turn with it, and the snow lags behind the spin as water would. When the mouse is still, the globe turns slowly on its own.
 - **Controls:**
   - Click or tap to shake the globe.
   - Press `Space` to shake it.
   - Press `R` to replay the intro.
+
+![Spinning the globe](docs/spin.png)
 
 ![Intro: snow forming the globe](docs/intro.png)
 
