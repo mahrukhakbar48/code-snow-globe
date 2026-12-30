@@ -1,0 +1,51 @@
+# Code Snow Globe
+
+An animated glass snow globe drawn entirely out of code characters. Every letter on screen comes from the program's own source, so the picture is painted with the code that paints it.
+
+**Live:** https://OWNER.github.io/REPO/
+
+![Snow globe made of code](docs/preview.png)
+
+## What it does
+
+- **Intro.** Snowflakes fall in the dark, then fly into place and outline the glass sphere and its stand. The full scene then spreads outward from the globe.
+- **Scene.** It shows a night village with blurred pines, cottages and glowing windows. Inside the globe is a cottage with a smoking chimney, a pine tree with twinkling lights and a snow mound. The stand carries a gold `<snow_globe/>` plaque.
+- **Interaction.** Moving the mouse left or right turns the globe in 3D. The cottage, tree, lights and plaque turn with it. The snow lags behind the turn as water would.
+- **Controls:**
+  - Click or tap to shake the globe.
+  - Press `Space` to shake it.
+  - Press `R` to replay the intro.
+
+![Intro: snow forming the globe](docs/intro.png)
+
+## How it works
+
+The project has no images and no libraries; it uses plain canvas only.
+
+1. The scene is drawn with simple canvas shapes into a tiny canvas where **one pixel = one character cell**. The cottage is a small 3D model that hides its back faces.
+2. The cell colors go through a contrast curve.
+3. The cells are scaled up to full screen and masked by a layer of glyphs taken from `snowglobe.js` itself. Each cell becomes one colored letter.
+4. Snowflakes (`* + 0 1 .`), tree lights and the plaque lettering are drawn on top as separate characters.
+
+## Files
+
+| Path | What |
+|---|---|
+| `index.html`, `snowglobe.js` | The live web version (GitHub Pages). |
+| `python/snowglobe.py` | The original Python version, which renders the globe to an MP4 video or a PNG (numpy + Pillow + ffmpeg). |
+
+### Python renderer
+
+```
+pip install numpy pillow
+python python/snowglobe.py              # snowglobe.mp4 (needs ffmpeg on PATH)
+python python/snowglobe.py --still 3    # one PNG frame
+python python/snowglobe.py --live       # tkinter window
+```
+
+## Run locally
+
+```
+python -m http.server
+# open http://localhost:8000
+```

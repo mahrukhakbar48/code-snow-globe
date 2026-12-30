@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code Snow Globe</title>
+<meta name="description" content="An animated glass snow globe drawn entirely with characters of its own source code.">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
+  #hint {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+    font: 13px/1.4 "Cascadia Code", Consolas, Menlo, monospace; color: #9fc3ff;
+    letter-spacing: .04em; opacity: 0; transition: opacity 1.2s ease; pointer-events: none;
+    text-shadow: 0 0 8px #000, 0 0 2px #000; white-space: nowrap;
+  }
+  #hint.show { opacity: .85; }
+  #src {
+    position: fixed; right: 14px; bottom: 12px; font: 11px Consolas, Menlo, monospace;
+    color: #5f7fae; text-decoration: none; opacity: .7;
+  }
+  #src:hover { opacity: 1; color: #9fc3ff; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hint">move the mouse to turn the globe &middot; click to shake &middot; R to replay</div>
+<a id="src" href="https://github.com/" target="_blank" rel="noopener">&lt;/source&gt;</a>
+<script src="snowglobe.js"></script>
+</body>
+</html>
