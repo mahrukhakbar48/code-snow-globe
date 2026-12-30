@@ -27,7 +27,7 @@ The project has no images and no libraries; it uses plain canvas only.
 1. The scene is drawn with simple canvas shapes into a tiny canvas where **one pixel = one character cell**. The cottage is a small 3D model that hides its back faces.
 2. The cell colors go through a contrast curve.
 3. The cells are scaled up to full screen and masked by a layer of glyphs taken from `snowglobe.js` itself. Each cell becomes one colored letter.
-4. Snowflakes (`* + 0 1 .`), tree lights and the plaque lettering are drawn on top as separate characters.
+4. Snowflakes (`* + 0 1 .`), tree lights and the gold studs on the stand are drawn on top as separate characters.
 
 ## Files
 
