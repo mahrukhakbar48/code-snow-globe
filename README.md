@@ -6,6 +6,13 @@ An animated glass snow globe drawn entirely out of code characters. Every letter
 
 ![Snow globe made of code](docs/preview.png)
 
+## Make your own
+
+Two step-by-step guides:
+
+- **[Build it with AI prompts](guide/with-prompts.md)**: 7 prompts to copy into any AI chat, with a check list after each one. No coding needed.
+- **[Build it by hand](guide/by-hand.md)**: how every part works, starting from an [80-line starter](guide/starter/) ([live](https://mahrukhakbar48.github.io/code-snow-globe/guide/starter/)).
+
 ## What it does
 
 - **Intro.** Snowflakes fall in the dark, then fly into place and outline the glass sphere and its stand. The full scene then spreads outward from the globe.
